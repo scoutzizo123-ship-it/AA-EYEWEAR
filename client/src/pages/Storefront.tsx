@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import {
   ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
-  Grid2X2, Heart, Instagram, Menu, Minus, PackageCheck, Plus, Search,
-  Send, ShoppingBag, Sparkles, Truck, UserRound, X,
+  Grid2X2, Heart, Instagram, Menu, Minus, Moon, PackageCheck, Plus, Search,
+  Send, ShoppingBag, Sparkles, Sun, Truck, UserRound, X,
 } from "lucide-react";
 import { categories, defaultSettings, type Language, type Product, type StoreSettings } from "@shared/catalog";
 import { trpc } from "@/lib/trpc";
 import { cartCount, cartSubtotal, createWhatsAppMessage, deliveryFor, formatMad, loadCart, persistCart, whatsappUrl, type CartLine } from "@/lib/store";
+import { useTheme } from "@/contexts/ThemeContext";
 
 const copy = {
   en: {
@@ -63,6 +64,13 @@ function LanguageSwitch({ language, setLanguage }: { language: Language; setLang
   </div>;
 }
 
+function ThemeToggle() {
+  const { theme, toggleTheme } = useTheme();
+  if (!toggleTheme) return null;
+  const isDark = theme === "dark";
+  return <button className="theme-toggle" onClick={toggleTheme} aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} aria-pressed={isDark}>{isDark ? <Sun size={16} /> : <Moon size={16} />}<span>{isDark ? "Light" : "Dark"}</span></button>;
+}
+
 function ProductCard({ product, copy: t, onAdd, onView, onWhatsApp }: { product: Product; copy: Copy; onAdd: (product: Product) => void; onView: (product: Product) => void; onWhatsApp: (product: Product) => void }) {
   return <article className="product-card">
     <button className="product-image-wrap" onClick={() => onView(product)} aria-label={`${t.details}: ${product.name}`}>
@@ -96,7 +104,7 @@ function Header({ t, language, setLanguage, count, setCartOpen, scrolled }: { t:
       <nav className={menuOpen ? "main-nav is-open" : "main-nav"}>
         <button onClick={() => go("/")}>{t.home}</button><button onClick={() => go("/shop")}>{t.shop}</button><button onClick={() => go("/shop?filter=new")}>{t.new}</button><button onClick={() => go("/shop?filter=collection")}>{t.collections}</button><button onClick={() => go("/about")}>{t.about}</button><button onClick={() => go("/contact")}>{t.contact}</button>
       </nav>
-      <div className="nav-actions"><LanguageSwitch language={language} setLanguage={setLanguage} /><button className="cart-button" onClick={() => setCartOpen(true)} aria-label={t.cart}><ShoppingBag size={18} /><span>{count}</span></button></div>
+      <div className="nav-actions"><LanguageSwitch language={language} setLanguage={setLanguage} /><ThemeToggle /><button className="cart-button" onClick={() => setCartOpen(true)} aria-label={t.cart}><ShoppingBag size={18} /><span>{count}</span></button></div>
     </div>
   </header>;
 }
