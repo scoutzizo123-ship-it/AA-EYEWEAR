@@ -130,8 +130,8 @@ export const sampleProducts: Product[] = [
 ];
 
 export const defaultSettings: StoreSettings = {
-  whatsappNumber: "212600000000",
-  instagramUrl: "https://instagram.com/aaeyewear",
+  whatsappNumber: "212656405188",
+  instagramUrl: "https://www.instagram.com/aa__lens?knvt=b2hlMHZtaGg3b3Uz&utm_source=qr",
   deliveryFee: 35,
   freeDeliveryThreshold: 700,
   deliveryAreas: ["Casablanca", "Rabat", "Marrakech", "Tangier", "Agadir", "Fes"],
