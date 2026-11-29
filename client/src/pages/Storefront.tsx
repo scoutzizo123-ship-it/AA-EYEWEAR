@@ -79,14 +79,19 @@ function ProductCard({ product, copy: t, onAdd, onView, onWhatsApp }: { product:
   </article>;
 }
 
-function Header({ t, language, setLanguage, count, setCartOpen }: { t: Copy; language: Language; setLanguage: (language: Language) => void; count: number; setCartOpen: (open: boolean) => void }) {
+function Header({ t, language, setLanguage, count, setCartOpen, scrolled }: { t: Copy; language: Language; setLanguage: (language: Language) => void; count: number; setCartOpen: (open: boolean) => void; scrolled: boolean }) {
   const [, navigate] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const closeMenu = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    window.addEventListener("keydown", closeMenu);
+    return () => window.removeEventListener("keydown", closeMenu);
+  }, []);
   const go = (path: string) => { navigate(path); setMenuOpen(false); window.scrollTo({ top: 0, behavior: "smooth" }); };
-  return <header className="site-header">
+  return <header className={scrolled ? "site-header is-scrolled" : "site-header"}>
     <div className="announcement"><span>FREE DELIVERY OVER 700 DH</span><span className="announcement-dot">•</span><span>MADE FOR MOROCCO</span></div>
     <div className="nav-shell container">
-      <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? t.close : t.menu}>{menuOpen ? <X /> : <Menu />}</button>
+      <button className="mobile-menu" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-label={menuOpen ? t.close : t.menu}>{menuOpen ? <X /> : <Menu />}</button>
       <button className="brand-button" onClick={() => go("/")}><Logo /></button>
       <nav className={menuOpen ? "main-nav is-open" : "main-nav"}>
         <button onClick={() => go("/")}>{t.home}</button><button onClick={() => go("/shop")}>{t.shop}</button><button onClick={() => go("/shop?filter=new")}>{t.new}</button><button onClick={() => go("/shop?filter=collection")}>{t.collections}</button><button onClick={() => go("/about")}>{t.about}</button><button onClick={() => go("/contact")}>{t.contact}</button>
@@ -153,7 +158,8 @@ function ProductDetail({ product, t, add, whatsapp, go }: { product: Product; t:
 
 function CartDrawer({ open, t, cart, settings, updateQuantity, remove, close, goCheckout, goShop }: { open: boolean; t: Copy; cart: CartLine[]; settings: StoreSettings; updateQuantity: (id: string, delta: number) => void; remove: (id: string) => void; close: () => void; goCheckout: () => void; goShop: () => void }) {
   const subtotal = cartSubtotal(cart); const delivery = deliveryFor(subtotal, settings);
-  return <div className={open ? "drawer-backdrop is-open" : "drawer-backdrop"} onClick={close}><aside className="cart-drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>{t.cartTitle}</h2><button className="close-button" onClick={close}><X /></button></div>{cart.length ? <><div className="cart-lines">{cart.map(line => <div className="cart-line" key={line.product.id}><img src={line.product.images[0]} alt="" /><div className="cart-line-copy"><div><h3>{line.product.name}</h3><button className="remove-link" onClick={() => remove(line.product.id)}>Remove</button></div><strong>{formatMad(line.product.price * line.quantity)}</strong><div className="quantity-control"><button onClick={() => updateQuantity(line.product.id, -1)}><Minus size={13} /></button><span>{line.quantity}</span><button onClick={() => updateQuantity(line.product.id, 1)}><Plus size={13} /></button></div></div></div>)}</div><div className="cart-summary"><div><span>{t.subtotal}</span><strong>{formatMad(subtotal)}</strong></div><div><span>{t.delivery}</span><strong>{delivery ? formatMad(delivery) : t.free}</strong></div><div className="cart-total"><span>{t.total}</span><strong>{formatMad(subtotal + delivery)}</strong></div><button className="button button--dark button--wide" onClick={goCheckout}>{t.checkout} <ArrowRight size={16} /></button><button className="continue-button" onClick={goShop}>{t.continue}</button></div></> : <div className="empty-cart"><ShoppingBag size={31} strokeWidth={1.3} /><h3>{t.emptyCart}</h3><button className="button button--outline" onClick={goShop}>{t.continue}</button></div>}</aside></div>;
+  const progress = Math.min(100, Math.round((subtotal / settings.freeDeliveryThreshold) * 100));
+  return <div className={open ? "drawer-backdrop is-open" : "drawer-backdrop"} onClick={close}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label={t.cartTitle} onClick={e => e.stopPropagation()}><div className="drawer-head"><h2>{t.cartTitle}</h2><button className="close-button" onClick={close} aria-label={t.close}><X /></button></div>{cart.length ? <><div className="cart-lines">{cart.map(line => <div className="cart-line" key={line.product.id}><img src={line.product.images[0]} alt="" /><div className="cart-line-copy"><div><h3>{line.product.name}</h3><button className="remove-link" onClick={() => remove(line.product.id)}>Remove</button></div><strong>{formatMad(line.product.price * line.quantity)}</strong><div className="quantity-control"><button onClick={() => updateQuantity(line.product.id, -1)} aria-label="Decrease quantity"><Minus size={13} /></button><span>{line.quantity}</span><button onClick={() => updateQuantity(line.product.id, 1)} aria-label="Increase quantity"><Plus size={13} /></button></div></div></div>)}</div><div className="cart-summary"><div className="shipping-progress"><div><span>{subtotal >= settings.freeDeliveryThreshold ? "Free delivery unlocked" : `Add ${formatMad(settings.freeDeliveryThreshold - subtotal)} for free delivery`}</span><span>{progress}%</span></div><span className="shipping-progress-track"><span style={{ width: `${progress}%` }} /></span></div><div><span>{t.subtotal}</span><strong>{formatMad(subtotal)}</strong></div><div><span>{t.delivery}</span><strong>{delivery ? formatMad(delivery) : t.free}</strong></div><div className="cart-total"><span>{t.total}</span><strong>{formatMad(subtotal + delivery)}</strong></div><button className="button button--dark button--wide" onClick={goCheckout}>{t.checkout} <ArrowRight size={16} /></button><button className="continue-button" onClick={goShop}>{t.continue}</button></div></> : <div className="empty-cart"><ShoppingBag size={31} strokeWidth={1.3} /><h3>{t.emptyCart}</h3><button className="button button--outline" onClick={goShop}>{t.continue}</button></div>}</aside></div>;
 }
 
 function CheckoutPage({ t, cart, settings, onOrder, go, clearCart }: { t: Copy; cart: CartLine[]; settings: StoreSettings; onOrder: (id: string, customer: CustomerForm) => void; go: (path: string) => void; clearCart: () => void }) {
@@ -195,6 +201,8 @@ export default function Storefront() {
   const [cartOpen, setCartOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [confirmation, setConfirmation] = useState<{ id: string; message: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const createOrder = trpc.orders.create.useMutation();
   const t = copy[language];
   const count = cartCount(cart);
@@ -204,8 +212,22 @@ export default function Storefront() {
   useEffect(() => { if (cart.length || localStorage.getItem("aa-eyewear-cart")) persistCart(cart); }, [cart]);
   useEffect(() => { localStorage.setItem("aa-language", language); document.documentElement.lang = language; document.documentElement.dir = language === "ar" ? "rtl" : "ltr"; }, [language]);
   useEffect(() => { if (location.startsWith("/product/")) { const slug = location.split("/product/")[1]?.split("?")[0]; const product = products.find(item => item.slug === slug); if (product) setSelectedProduct(product); } }, [location, products]);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+  useEffect(() => {
+    document.body.style.overflow = cartOpen ? "hidden" : "";
+    return () => { document.body.style.overflow = ""; };
+  }, [cartOpen]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
-  const add = (product: Product) => { setCart(previous => { const existing = previous.find(line => line.product.id === product.id); const next = existing ? previous.map(line => line.product.id === product.id ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) } : line) : [...previous, { product, quantity: 1 }]; persistCart(next); return next; }); setCartOpen(true); };
+  const add = (product: Product) => { setCart(previous => { const existing = previous.find(line => line.product.id === product.id); const next = existing ? previous.map(line => line.product.id === product.id ? { ...line, quantity: Math.min(line.quantity + 1, product.stock) } : line) : [...previous, { product, quantity: 1 }]; persistCart(next); return next; }); setNotice(`${product.name} added to cart`); setCartOpen(true); };
   const updateQuantity = (id: string, delta: number) => setCart(previous => { const next = previous.map(line => line.product.id === id ? { ...line, quantity: Math.max(0, Math.min(line.product.stock, line.quantity + delta)) } : line).filter(line => line.quantity > 0); persistCart(next); return next; });
   const remove = (id: string) => setCart(previous => { const next = previous.filter(line => line.product.id !== id); persistCart(next); return next; });
   const clearCart = () => { setCart([]); localStorage.removeItem("aa-eyewear-cart"); };
@@ -215,5 +237,5 @@ export default function Storefront() {
 
   const viewContent = confirmation ? <OrderConfirmation t={t} id={confirmation.id} message={confirmation.message} settings={settings} go={go} /> : selectedProduct ? <ProductDetail product={selectedProduct} t={t} add={add} whatsapp={whatsapp} go={go} /> : location === "/admin/orders" ? <AdminOrders /> : location === "/shop" || location.startsWith("/shop?") ? <ShopPage t={t} products={products} add={add} view={view} whatsapp={whatsapp} /> : location === "/about" ? <AboutPage t={t} go={go} /> : location === "/contact" ? <ContactPage t={t} settings={settings} /> : location === "/checkout" ? <CheckoutPage t={t} cart={cart} settings={settings} onOrder={onOrder} go={go} clearCart={clearCart} /> : <HomePage t={t} products={products} settings={settings} add={add} view={view} whatsapp={whatsapp} go={go} />;
 
-  return <div className="storefront"><Header t={t} language={language} setLanguage={setLanguage} count={count} setCartOpen={setCartOpen} /><main>{viewContent}</main><Footer t={t} settings={settings} go={go} /><CartDrawer open={cartOpen} t={t} cart={cart} settings={settings} updateQuantity={updateQuantity} remove={remove} close={() => setCartOpen(false)} goCheckout={() => { setCartOpen(false); go("/checkout"); }} goShop={() => { setCartOpen(false); go("/shop"); }} /><a className="floating-whatsapp" href={whatsappUrl(settings.whatsappNumber, "Hello AA EYEWEAR")} target="_blank" rel="noreferrer"><Send size={17} /><span>WhatsApp</span></a></div>;
+  return <div className="storefront"><Header t={t} language={language} setLanguage={setLanguage} count={count} setCartOpen={setCartOpen} scrolled={scrolled} /><main className="page-transition" key={location}>{viewContent}</main><Footer t={t} settings={settings} go={go} /><CartDrawer open={cartOpen} t={t} cart={cart} settings={settings} updateQuantity={updateQuantity} remove={remove} close={() => setCartOpen(false)} goCheckout={() => { setCartOpen(false); go("/checkout"); }} goShop={() => { setCartOpen(false); go("/shop"); }} /><div className={notice ? "cart-toast is-visible" : "cart-toast"} role="status" aria-live="polite"><Check size={15} />{notice}<button onClick={() => setCartOpen(true)}>View cart</button></div><a className="floating-whatsapp" href={whatsappUrl(settings.whatsappNumber, "Hello AA EYEWEAR")} target="_blank" rel="noreferrer"><Send size={17} /><span>WhatsApp</span></a></div>;
 }
