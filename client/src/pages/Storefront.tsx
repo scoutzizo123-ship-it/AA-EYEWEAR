@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation } from "wouter";
 import {
-  ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
-  Grid2X2, Heart, Instagram, Menu, Minus, Moon, PackageCheck, Plus, Search,
+  ArrowRight, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, CircleHelp,
+  Grid2X2, Heart, Instagram, Menu, MessageCircle, Minus, Moon, PackageCheck, Plus, Search,
   Send, ShoppingBag, Sparkles, Sun, Truck, UserRound, X,
 } from "lucide-react";
 import { categories, defaultSettings, type Language, type Product, type StoreSettings } from "@shared/catalog";
@@ -138,6 +138,41 @@ function Footer({ t, settings, go }: { t: Copy; settings: StoreSettings; go: (pa
   return <footer className="footer"><div className="container footer-grid"><div><Logo /><p className="footer-slogan">SEE THE STYLE.<br />OWN THE MOMENT.</p></div><div><p className="footer-label">Explore</p><button onClick={() => go("/shop")}>{t.shop}</button><button onClick={() => go("/about")}>{t.about}</button><button onClick={() => go("/contact")}>{t.contact}</button></div><div><p className="footer-label">Connect</p><a href={whatsappUrl(settings.whatsappNumber, "Hello AA EYEWEAR")} target="_blank" rel="noreferrer">WhatsApp · +212 6 56 40 51 88</a><a href={settings.instagramUrl} target="_blank" rel="noreferrer">Instagram · @aa__lens</a><a href={`mailto:${settings.storeEmail}`}>{settings.storeEmail}</a></div><div><p className="footer-label">Need help?</p><p className="footer-note">Delivery across Morocco.<br />Based in Marrakech.<br />Cash on delivery available.</p><button className="text-button text-button--light" onClick={() => go("/contact")}>FAQs <ArrowRight size={14} /></button></div></div><div className="container footer-bottom"><span>© 2024 AA EYEWEAR / AZDINE AYOUBE</span><span>MARRAKECH · MOROCCO</span><span>MADE TO BE SEEN</span></div></footer>;
 }
 
+type ChatMessage = { from: "bot" | "user"; text: string };
+
+function CustomerChat({ settings, products, language }: { settings: StoreSettings; products: Product[]; language: Language }) {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<ChatMessage[]>([{ from: "bot", text: language === "fr" ? "Bonjour. Je peux vous aider avec la livraison, les montures ou une commande." : language === "ar" ? "مرحباً. يمكنني مساعدتك في التوصيل أو الإطارات أو الطلب." : "Hi. I can help with delivery, frames, or an order." }]);
+
+  const replyTo = (question: string) => {
+    const value = question.toLowerCase();
+    const featured = products.find(product => product.featured) ?? products[0];
+    if (value.includes("delivery") || value.includes("livraison") || value.includes("توصيل") || value.includes("maroc") || value.includes("morocco")) {
+      return language === "fr" ? `Livraison partout au Maroc : ${settings.deliveryFee} DH, offerte dès ${settings.freeDeliveryThreshold} DH.` : language === "ar" ? `التوصيل متاح في المغرب: ${settings.deliveryFee} درهم، ومجاني ابتداءً من ${settings.freeDeliveryThreshold} درهم.` : `We deliver across Morocco for ${settings.deliveryFee} DH, free over ${settings.freeDeliveryThreshold} DH.`;
+    }
+    if (value.includes("cash") || value.includes("payment") || value.includes("paiement") || value.includes("دفع")) {
+      return language === "fr" ? "Le paiement à la livraison est disponible lorsque la zone le permet." : language === "ar" ? "الدفع عند الاستلام متاح حسب منطقة التوصيل." : "Cash on delivery is available where the delivery area supports it.";
+    }
+    if (value.includes("return") || value.includes("exchange") || value.includes("retour") || value.includes("إرجاع")) {
+      return language === "fr" ? "Contactez-nous dans les 7 jours après réception. La monture doit rester inutilisée et dans son état d’origine." : language === "ar" ? "تواصل معنا خلال 7 أيام من الاستلام، ويجب أن يبقى الإطار غير مستعمل وفي حالته الأصلية." : "Contact us within 7 days of delivery. The frame must be unused and in its original condition.";
+    }
+    if (value.includes("frame") || value.includes("monture") || value.includes("style") || value.includes("إطار") || value.includes("sunglass")) {
+      return featured ? `${featured.name} is a strong starting point at ${formatMad(featured.price)}. Tell me whether you prefer bold, slim, round or square and I’ll point you to a frame.` : "Tell me whether you prefer bold, slim, round or square and I’ll point you to a frame.";
+    }
+    return language === "fr" ? "Je peux vous renseigner sur la livraison, le paiement à la livraison, les retours ou les montures." : language === "ar" ? "يمكنني مساعدتك في التوصيل، الدفع عند الاستلام، الإرجاع أو اختيار الإطار." : "I can help with delivery, cash on delivery, returns, or choosing a frame.";
+  };
+
+  const send = (text = input) => {
+    const clean = text.trim();
+    if (!clean) return;
+    setMessages(previous => [...previous, { from: "user", text: clean }, { from: "bot", text: replyTo(clean) }]);
+    setInput("");
+  };
+
+  return <div className="customer-chat"><button className="chatbot-launcher" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Chat with AA EYEWEAR">{open ? <X size={18} /> : <MessageCircle size={18} />}<span>{open ? "Close" : "Ask us"}</span></button>{open && <section className="chatbot-panel" role="dialog" aria-label="AA EYEWEAR customer concierge"><div className="chatbot-head"><div><p className="eyebrow eyebrow--light">AA CONCIERGE</p><h2>Need a hand?</h2></div><Bot size={22} /></div><div className="chatbot-messages">{messages.map((message, index) => <div className={message.from === "user" ? "chat-message is-user" : "chat-message"} key={`${message.from}-${index}`}>{message.text}</div>)}</div><div className="chat-quick-actions"><button onClick={() => send("How much is delivery?")}>Delivery</button><button onClick={() => send("Do you accept cash on delivery?")}>Payment</button><button onClick={() => send("Help me choose a frame")}>Frame advice</button></div><form className="chatbot-form" onSubmit={event => { event.preventDefault(); send(); }}><input value={input} onChange={event => setInput(event.target.value)} placeholder="Ask about your order…" aria-label="Chat message" /><button type="submit" aria-label="Send message"><Send size={15} /></button></form><a className="chatbot-whatsapp" href={whatsappUrl(settings.whatsappNumber, "Hello AA EYEWEAR — I have a question.")} target="_blank" rel="noreferrer">Continue on WhatsApp <ArrowRight size={14} /></a></section>}</div>;
+}
+
 function HomePage({ t, products, settings, add, view, whatsapp, go }: { t: Copy; products: Product[]; settings: StoreSettings; add: (p: Product) => void; view: (p: Product) => void; whatsapp: (p: Product) => void; go: (path: string) => void }) {
   const featured = products.filter(p => p.featured).slice(0, 4);
   return <><Hero t={t} onShop={() => go("/shop")} /><section className="featured container"><div className="section-heading"><div><p className="section-kicker">02 / {t.featured.toUpperCase()}</p><h2>{t.featured}</h2><p>{t.featuredDesc}</p></div><button className="text-button" onClick={() => go("/shop")}>{t.allFrames} <ArrowRight size={15} /></button></div><div className="product-grid">{featured.map(p => <ProductCard key={p.id} product={p} copy={t} onAdd={add} onView={view} onWhatsApp={whatsapp} />)}</div></section><Benefits t={t} /><Story t={t} go={go} /><InstagramBlock t={t} settings={settings} /><Newsletter t={t} /></>;
@@ -245,5 +280,5 @@ export default function Storefront() {
 
   const viewContent = confirmation ? <OrderConfirmation t={t} id={confirmation.id} message={confirmation.message} settings={settings} go={go} /> : selectedProduct ? <ProductDetail product={selectedProduct} t={t} add={add} whatsapp={whatsapp} go={go} /> : location === "/admin/orders" ? <AdminOrders /> : location === "/shop" || location.startsWith("/shop?") ? <ShopPage t={t} products={products} add={add} view={view} whatsapp={whatsapp} /> : location === "/about" ? <AboutPage t={t} go={go} /> : location === "/contact" ? <ContactPage t={t} settings={settings} /> : location === "/checkout" ? <CheckoutPage t={t} cart={cart} settings={settings} onOrder={onOrder} go={go} clearCart={clearCart} /> : <HomePage t={t} products={products} settings={settings} add={add} view={view} whatsapp={whatsapp} go={go} />;
 
-  return <div className="storefront"><Header t={t} language={language} setLanguage={setLanguage} count={count} setCartOpen={setCartOpen} scrolled={scrolled} /><main className="page-transition" key={location}>{viewContent}</main><Footer t={t} settings={settings} go={go} /><CartDrawer open={cartOpen} t={t} cart={cart} settings={settings} updateQuantity={updateQuantity} remove={remove} close={() => setCartOpen(false)} goCheckout={() => { setCartOpen(false); go("/checkout"); }} goShop={() => { setCartOpen(false); go("/shop"); }} /><div className={notice ? "cart-toast is-visible" : "cart-toast"} role="status" aria-live="polite"><Check size={15} />{notice}<button onClick={() => setCartOpen(true)}>View cart</button></div><a className="floating-whatsapp" href={whatsappUrl(settings.whatsappNumber, "Hello AA EYEWEAR")} target="_blank" rel="noreferrer"><Send size={17} /><span>WhatsApp</span></a></div>;
+  return <div className="storefront"><Header t={t} language={language} setLanguage={setLanguage} count={count} setCartOpen={setCartOpen} scrolled={scrolled} /><main className="page-transition" key={location}>{viewContent}</main><Footer t={t} settings={settings} go={go} /><CartDrawer open={cartOpen} t={t} cart={cart} settings={settings} updateQuantity={updateQuantity} remove={remove} close={() => setCartOpen(false)} goCheckout={() => { setCartOpen(false); go("/checkout"); }} goShop={() => { setCartOpen(false); go("/shop"); }} /><CustomerChat settings={settings} products={products} language={language} /><div className={notice ? "cart-toast is-visible" : "cart-toast"} role="status" aria-live="polite"><Check size={15} />{notice}<button onClick={() => setCartOpen(true)}>View cart</button></div><a className="floating-whatsapp" href={whatsappUrl(settings.whatsappNumber, "Hello AA EYEWEAR")} target="_blank" rel="noreferrer"><Send size={17} /><span>WhatsApp</span></a></div>;
 }
